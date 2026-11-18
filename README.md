@@ -27,9 +27,12 @@ The Docker Compose setup uses `network_mode: host` so the app container shares y
 2. At minimum, set the following in `.env`:
 
    ```env
+   SESSION_SECRET=output_of_openssl_rand_hex_32
    OBP_OAUTH_CLIENT_ID=your_client_id
    OBP_OAUTH_CLIENT_SECRET=your_client_secret
    ```
+
+   `SESSION_SECRET` signs the session cookie. The app refuses to start in production without one of at least 16 characters. Generate it with `openssl rand -hex 32`.
 
 3. Start the app:
 
@@ -66,7 +69,7 @@ All options are documented in `.env.example`. The key groups are:
 
 | Group | Variables |
 |---|---|
-| App | `ORIGIN`, `PUBLIC_OBP_BASE_URL`, `OBP_API_VERSION` |
+| App | `ORIGIN`, `PUBLIC_OBP_BASE_URL`, `OBP_API_VERSION`, `SESSION_SECRET` |
 | OAuth | `OBP_OAUTH_CLIENT_ID`, `OBP_OAUTH_CLIENT_SECRET`, `APP_CALLBACK_URL` |
 | Redis | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` |
 | Sandbox defaults | `DEFAULT_NUM_BANKS`, `DEFAULT_NUM_ACCOUNTS_PER_BANK`, `DEFAULT_COUNTRY`, `DEFAULT_CURRENCY` |

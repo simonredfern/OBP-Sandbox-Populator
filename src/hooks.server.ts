@@ -1,9 +1,15 @@
+// Keep every log line for GET /monitoring/log-cache, including those written while the other modules load.
+import '$lib/server/monitoring/capture';
 import { createLogger } from '$lib/utils/logger';
 const logger = createLogger('HooksServer');
 import type { Handle } from '@sveltejs/kit';
 import { error, redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { sveltekitSessionHandle } from 'svelte-kit-sessions';
+import { env } from '$env/dynamic/private';
+import { building, dev } from '$app/environment';
+import { env as publicEnv } from '$env/dynamic/public';
+import { requestTelemetry, startTelemetry } from '$lib/server/monitoring';
 import RedisStore from 'svelte-kit-connect-redis';
 
 import { oauth2ProviderManager } from '$lib/oauth/providerManager';
@@ -27,6 +33,25 @@ function checkServerPort() {
 
 // Startup scripts
 checkServerPort();
+
+// The secret that signs the session cookie. Anyone who knows it can forge a session, so outside
+// development it must come from SESSION_SECRET. In development a fixed, insecure default keeps
+// `npm run dev` working without extra setup.
+function resolveSessionSecret(): string {
+	const secret = env.SESSION_SECRET;
+	if (secret && secret.length >= 16) return secret;
+	if (!dev && !building) {
+		throw new Error(
+			'SESSION_SECRET must be set (at least 16 characters) in production. ' +
+				'Generate one with: openssl rand -hex 32'
+		);
+	}
+	logger.warn('SESSION_SECRET is not set (or too short). Using an insecure development default.');
+	return 'sandbox-populator-insecure-dev-session-secret';
+}
+
+// Telemetry for GET /monitoring/telemetry: this app's requests and its calls to OBP-API.
+startTelemetry('sandbox-populator', publicEnv.PUBLIC_OBP_BASE_URL);
 
 // Init Redis
 const redisClient = redisService.getClient();
@@ -103,9 +128,10 @@ const checkAuthorization: Handle = async ({ event, resolve }) => {
 
 // Init SvelteKitSessions
 export const handle: Handle = sequence(
+	requestTelemetry,
 	sveltekitSessionHandle({
 		name: 'sandbox-populator-connect.sid',
-		secret: 'secret',
+		secret: resolveSessionSecret(),
 		store: new RedisStore({
 			client: redisClient,
 			prefix: 'sandbox-populator-session:'
