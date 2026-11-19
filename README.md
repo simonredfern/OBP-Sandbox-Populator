@@ -1,5 +1,7 @@
 # OBP Sandbox Populator
 
+> **This repository has moved.** The Sandbox Populator is now an app in [OBP-Frontend](https://github.com/OpenBankProject/OBP-Frontend), in `apps/sandbox-populator`. Make changes there. The Docker image keeps its name, `obp-sandbox-populator`, and is now built by OBP-Frontend. The Python scripts were not moved and are no longer maintained.
+
 A tool for quickly creating and populating [Open Bank Project](https://www.openbankproject.com/) sandbox instances with realistic test data. It provides a modern web UI for interactive use and legacy Python scripts for direct API automation.
 
 ## Features

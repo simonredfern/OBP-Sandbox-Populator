@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { PageData, ActionData } from './$types';
+	import type {
+		InvestigationCaseResults,
+		PopulateResults,
+		TransactionRequestResults
+	} from './+page.server';
 	import { buildAppUrls } from '$lib/obp/appDirectory';
 	import {
 		Database,
@@ -27,6 +32,12 @@
 	import { deserialize } from '$app/forms';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
+
+	// The last action's results. The page shows the populate results or the transaction request
+	// results, depending on which action ran, so the type covers both.
+	const results = $derived(
+		form?.results as (PopulateResults & Partial<TransactionRequestResults>) | undefined
+	);
 
 	let isLoading = $state(false);
 	let isLoadingPreview = $state(false);
@@ -85,53 +96,53 @@
 	}
 
 	function formatBanks() {
-		if (!form?.results?.banks) return '';
-		return form.results.banks.map(b => `bank_id: ${b.bank_id}, bank_code: ${b.bank_code}`).join('\n');
+		if (!results?.banks) return '';
+		return results.banks.map(b => `bank_id: ${b.bank_id}, bank_code: ${b.bank_code}`).join('\n');
 	}
 
 	function formatAccounts() {
-		if (!form?.results?.accounts) return '';
-		return form.results.accounts.map(a => `account_id: ${a.account_id}, label: ${a.label}, currency: ${a.currency}`).join('\n');
+		if (!results?.accounts) return '';
+		return results.accounts.map(a => `account_id: ${a.account_id}, label: ${a.label}, currency: ${a.currency}`).join('\n');
 	}
 
 	function formatCounterparties() {
-		if (!form?.results?.counterparties) return '';
-		return form.results.counterparties.map(c => `name: ${c.name}`).join('\n');
+		if (!results?.counterparties) return '';
+		return results.counterparties.map(c => `name: ${c.name}`).join('\n');
 	}
 
 	function formatCustomers() {
-		if (!form?.results?.customers) return '';
-		return form.results.customers.map(c => `${c.customer_type}: ${c.legal_name}`).join('\n');
+		if (!results?.customers) return '';
+		return results.customers.map(c => `${c.customer_type}: ${c.legal_name}`).join('\n');
 	}
 
 	function formatFxRates() {
-		if (!form?.results?.fxRates) return '';
-		return form.results.fxRates.map(fx => `${fx.from_currency} → ${fx.to_currency}: ${fx.rate}`).join('\n');
+		if (!results?.fxRates) return '';
+		return results.fxRates.map(fx => `${fx.from_currency} → ${fx.to_currency}: ${fx.rate}`).join('\n');
 	}
 
 	function formatTransactions() {
-		if (!form?.results?.transactions) return '';
-		return form.results.transactions.map(t => `transaction_id: ${t.transaction_id}, amount: ${t.amount}`).join('\n');
+		if (!results?.transactions) return '';
+		return results.transactions.map(t => `transaction_id: ${t.transaction_id}, amount: ${t.amount}`).join('\n');
 	}
 
 	function formatUsers() {
-		if (!form?.results?.users) return '';
-		return form.results.users.map(u => `username: ${u.username}, email: ${u.email}`).join('\n');
+		if (!results?.users) return '';
+		return results.users.map(u => `username: ${u.username}, email: ${u.email}`).join('\n');
 	}
 
 	function formatUserCustomerLinks() {
-		if (!form?.results?.userCustomerLinks) return '';
-		return form.results.userCustomerLinks.map(l => `${l.username} → ${l.legal_name}`).join('\n');
+		if (!results?.userCustomerLinks) return '';
+		return results.userCustomerLinks.map(l => `${l.username} → ${l.legal_name}`).join('\n');
 	}
 
 	function formatCustomerLinks() {
-		if (!form?.results?.customerLinks) return '';
-		return form.results.customerLinks.map(l => `${l.customer_name} → ${l.other_customer_name} (${l.relationship_to})`).join('\n');
+		if (!results?.customerLinks) return '';
+		return results.customerLinks.map(l => `${l.customer_name} → ${l.other_customer_name} (${l.relationship_to})`).join('\n');
 	}
 
 	function formatErrors() {
-		if (!form?.results?.errors) return '';
-		return form.results.errors.join('\n');
+		if (!results?.errors) return '';
+		return results.errors.join('\n');
 	}
 
 	// API Manager URL from app directory
@@ -787,7 +798,7 @@
 					</ul>
 				</div>
 			{:else if form?.success && form?.action === 'investigationCase' && form.results}
-				{@const invResults = form.results as any}
+				{@const invResults = form.results as InvestigationCaseResults}
 				<div class="space-y-4 max-h-[60vh] overflow-y-auto">
 					<p class="text-sm text-surface-400 mb-2 flex items-center gap-2">
 						<ShieldAlert class="size-4 text-warning-400" />
@@ -987,20 +998,20 @@
 						</div>
 					{/if}
 				</div>
-			{:else if form?.success && form?.action && form.results?.transactionRequests}
+			{:else if form?.success && form?.action && results?.transactionRequests}
 				<div class="space-y-4 max-h-[60vh] overflow-y-auto">
 					<p class="text-sm text-surface-400 mb-2">
-						Created {form.results.transactionRequests.length} {form.action === 'counterpartyTransactionRequests' ? 'COUNTERPARTY' : 'ACCOUNT'} transaction requests
+						Created {results.transactionRequests.length} {form.action === 'counterpartyTransactionRequests' ? 'COUNTERPARTY' : 'ACCOUNT'} transaction requests
 					</p>
 
 					<div class="p-3 rounded-lg bg-surface-800/50">
 						<div class="flex items-center gap-2 mb-2">
 							<Send class="size-4 text-secondary-500" />
-							<span class="font-medium">Transaction Requests: {form.results.transactionRequests.length}</span>
+							<span class="font-medium">Transaction Requests: {results.transactionRequests.length}</span>
 						</div>
-						{#if form.results.transactionRequests.length > 0}
+						{#if results.transactionRequests.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-48 overflow-y-auto">
-								{#each form.results.transactionRequests as txnReq}
+								{#each results.transactionRequests as txnReq}
 									<li class="flex items-center gap-1">
 										<span title="Newly created"><Plus class="size-3 text-success-400" /></span>
 										<code class="text-xs bg-surface-700 text-surface-100 px-1 rounded">{txnReq.id}</code>
@@ -1016,36 +1027,36 @@
 						{/if}
 					</div>
 
-					{#if form.results.errors && form.results.errors.length > 0}
+					{#if results.errors && results.errors.length > 0}
 						<div class="p-3 rounded-lg bg-error-900/30 border border-error-700">
 							<div class="flex items-center gap-2 mb-2">
 								<XCircle class="size-4 text-error-500" />
-								<span class="font-medium text-error-400">Errors: {form.results.errors.length}</span>
+								<span class="font-medium text-error-400">Errors: {results.errors.length}</span>
 							</div>
 							<ul class="text-sm text-error-300 ml-6 space-y-1 max-h-32 overflow-y-auto">
-								{#each form.results.errors as error}
+								{#each results.errors as error}
 									<li class="truncate">{error}</li>
 								{/each}
 							</ul>
 						</div>
 					{/if}
 				</div>
-			{:else if form?.success && form.results}
+			{:else if form?.success && results}
 				<div class="space-y-4 max-h-[60vh] overflow-y-auto">
 					<!-- Banks -->
 					<div class="p-3 rounded-lg bg-surface-800/50">
 						<div class="flex items-center justify-between mb-2">
 							<div class="flex items-center gap-2">
 								<Building class="size-4 text-secondary-500" />
-								<span class="font-medium">Banks: {form.results.banks.length}</span>
-								{#if form.results.banks.filter(b => !b.existed).length > 0}
-									<span class="text-xs text-success-400">{form.results.banks.filter(b => !b.existed).length} new</span>
+								<span class="font-medium">Banks: {results.banks.length}</span>
+								{#if results.banks.filter(b => !b.existed).length > 0}
+									<span class="text-xs text-success-400">{results.banks.filter(b => !b.existed).length} new</span>
 								{/if}
-								{#if form.results.banks.filter(b => b.existed).length > 0}
-									<span class="text-xs text-warning-400">{form.results.banks.filter(b => b.existed).length} existing</span>
+								{#if results.banks.filter(b => b.existed).length > 0}
+									<span class="text-xs text-warning-400">{results.banks.filter(b => b.existed).length} existing</span>
 								{/if}
 							</div>
-							{#if form.results.banks.length > 0}
+							{#if results.banks.length > 0}
 								<button
 									type="button"
 									onclick={() => copyToClipboard('banks', formatBanks())}
@@ -1060,9 +1071,9 @@
 								</button>
 							{/if}
 						</div>
-						{#if form.results.banks.length > 0}
+						{#if results.banks.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1">
-								{#each form.results.banks as bank}
+								{#each results.banks as bank}
 									<li class="flex items-center gap-1">
 										{#if bank.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1089,15 +1100,15 @@
 						<div class="flex items-center justify-between mb-2">
 							<div class="flex items-center gap-2">
 								<Wallet class="size-4 text-secondary-500" />
-								<span class="font-medium">Accounts: {form.results.accounts.length}</span>
-								{#if form.results.accounts.filter(a => !a.existed).length > 0}
-									<span class="text-xs text-success-400">{form.results.accounts.filter(a => !a.existed).length} new</span>
+								<span class="font-medium">Accounts: {results.accounts.length}</span>
+								{#if results.accounts.filter(a => !a.existed).length > 0}
+									<span class="text-xs text-success-400">{results.accounts.filter(a => !a.existed).length} new</span>
 								{/if}
-								{#if form.results.accounts.filter(a => a.existed).length > 0}
-									<span class="text-xs text-warning-400">{form.results.accounts.filter(a => a.existed).length} existing</span>
+								{#if results.accounts.filter(a => a.existed).length > 0}
+									<span class="text-xs text-warning-400">{results.accounts.filter(a => a.existed).length} existing</span>
 								{/if}
 							</div>
-							{#if form.results.accounts.length > 0}
+							{#if results.accounts.length > 0}
 								<button
 									type="button"
 									onclick={() => copyToClipboard('accounts', formatAccounts())}
@@ -1112,9 +1123,9 @@
 								</button>
 							{/if}
 						</div>
-						{#if form.results.accounts.length > 0}
+						{#if results.accounts.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.accounts as account}
+								{#each results.accounts as account}
 									<li class="flex items-center gap-1">
 										{#if account.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1143,15 +1154,15 @@
 						<div class="flex items-center justify-between mb-2">
 							<div class="flex items-center gap-2">
 								<Users class="size-4 text-secondary-500" />
-								<span class="font-medium">Counterparties: {form.results.counterparties.length}</span>
-								{#if form.results.counterparties.filter(cp => !cp.existed).length > 0}
-									<span class="text-xs text-success-400">{form.results.counterparties.filter(cp => !cp.existed).length} new</span>
+								<span class="font-medium">Counterparties: {results.counterparties.length}</span>
+								{#if results.counterparties.filter(cp => !cp.existed).length > 0}
+									<span class="text-xs text-success-400">{results.counterparties.filter(cp => !cp.existed).length} new</span>
 								{/if}
-								{#if form.results.counterparties.filter(cp => cp.existed).length > 0}
-									<span class="text-xs text-warning-400">{form.results.counterparties.filter(cp => cp.existed).length} existing</span>
+								{#if results.counterparties.filter(cp => cp.existed).length > 0}
+									<span class="text-xs text-warning-400">{results.counterparties.filter(cp => cp.existed).length} existing</span>
 								{/if}
 							</div>
-							{#if form.results.counterparties.length > 0}
+							{#if results.counterparties.length > 0}
 								<button
 									type="button"
 									onclick={() => copyToClipboard('counterparties', formatCounterparties())}
@@ -1166,9 +1177,9 @@
 								</button>
 							{/if}
 						</div>
-						{#if form.results.counterparties.length > 0}
+						{#if results.counterparties.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.counterparties as cp}
+								{#each results.counterparties as cp}
 									<li class="flex items-center gap-1">
 										{#if cp.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1193,15 +1204,15 @@
 						<div class="flex items-center justify-between mb-2">
 							<div class="flex items-center gap-2">
 								<UserCheck class="size-4 text-secondary-500" />
-								<span class="font-medium">Customers: {form.results.customers.length}</span>
-								{#if form.results.customers.filter(c => !c.existed).length > 0}
-									<span class="text-xs text-success-400">{form.results.customers.filter(c => !c.existed).length} new</span>
+								<span class="font-medium">Customers: {results.customers.length}</span>
+								{#if results.customers.filter(c => !c.existed).length > 0}
+									<span class="text-xs text-success-400">{results.customers.filter(c => !c.existed).length} new</span>
 								{/if}
-								{#if form.results.customers.filter(c => c.existed).length > 0}
-									<span class="text-xs text-warning-400">{form.results.customers.filter(c => c.existed).length} existing</span>
+								{#if results.customers.filter(c => c.existed).length > 0}
+									<span class="text-xs text-warning-400">{results.customers.filter(c => c.existed).length} existing</span>
 								{/if}
 							</div>
-							{#if form.results.customers.length > 0}
+							{#if results.customers.length > 0}
 								<button
 									type="button"
 									onclick={() => copyToClipboard('customers', formatCustomers())}
@@ -1216,9 +1227,9 @@
 								</button>
 							{/if}
 						</div>
-						{#if form.results.customers.length > 0}
+						{#if results.customers.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.customers as cust}
+								{#each results.customers as cust}
 									<li class="flex items-center gap-1">
 										{#if cust.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1250,15 +1261,15 @@
 						<div class="flex items-center justify-between mb-2">
 							<div class="flex items-center gap-2">
 								<TrendingUp class="size-4 text-secondary-500" />
-								<span class="font-medium">FX Rates: {form.results.fxRates.length}</span>
-								{#if form.results.fxRates.filter(fx => !fx.existed).length > 0}
-									<span class="text-xs text-success-400">{form.results.fxRates.filter(fx => !fx.existed).length} new</span>
+								<span class="font-medium">FX Rates: {results.fxRates.length}</span>
+								{#if results.fxRates.filter(fx => !fx.existed).length > 0}
+									<span class="text-xs text-success-400">{results.fxRates.filter(fx => !fx.existed).length} new</span>
 								{/if}
-								{#if form.results.fxRates.filter(fx => fx.existed).length > 0}
-									<span class="text-xs text-warning-400">{form.results.fxRates.filter(fx => fx.existed).length} existing</span>
+								{#if results.fxRates.filter(fx => fx.existed).length > 0}
+									<span class="text-xs text-warning-400">{results.fxRates.filter(fx => fx.existed).length} existing</span>
 								{/if}
 							</div>
-							{#if form.results.fxRates.length > 0}
+							{#if results.fxRates.length > 0}
 								<button
 									type="button"
 									onclick={() => copyToClipboard('fxRates', formatFxRates())}
@@ -1273,9 +1284,9 @@
 								</button>
 							{/if}
 						</div>
-						{#if form.results.fxRates.length > 0}
+						{#if results.fxRates.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.fxRates.slice(0, 10) as fx}
+								{#each results.fxRates.slice(0, 10) as fx}
 									<li class="flex items-center gap-1">
 										{#if fx.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1286,8 +1297,8 @@
 										<code class="text-xs bg-surface-700 text-surface-100 px-1 rounded">{fx.rate}</code>
 									</li>
 								{/each}
-								{#if form.results.fxRates.length > 10}
-									<li class="text-surface-500">...and {form.results.fxRates.length - 10} more</li>
+								{#if results.fxRates.length > 10}
+									<li class="text-surface-500">...and {results.fxRates.length - 10} more</li>
 								{/if}
 							</ul>
 						{/if}
@@ -1298,15 +1309,15 @@
 						<div class="flex items-center justify-between mb-2">
 							<div class="flex items-center gap-2">
 								<History class="size-4 text-secondary-500" />
-								<span class="font-medium">Transactions: {form.results.transactions.length}</span>
-								{#if form.results.transactions.filter(t => !t.existed).length > 0}
-									<span class="text-xs text-success-400">{form.results.transactions.filter(t => !t.existed).length} new</span>
+								<span class="font-medium">Transactions: {results.transactions.length}</span>
+								{#if results.transactions.filter(t => !t.existed).length > 0}
+									<span class="text-xs text-success-400">{results.transactions.filter(t => !t.existed).length} new</span>
 								{/if}
-								{#if form.results.transactions.filter(t => t.existed).length > 0}
-									<span class="text-xs text-warning-400">{form.results.transactions.filter(t => t.existed).length} existing</span>
+								{#if results.transactions.filter(t => t.existed).length > 0}
+									<span class="text-xs text-warning-400">{results.transactions.filter(t => t.existed).length} existing</span>
 								{/if}
 							</div>
-							{#if form.results.transactions.length > 0}
+							{#if results.transactions.length > 0}
 								<button
 									type="button"
 									onclick={() => copyToClipboard('transactions', formatTransactions())}
@@ -1321,9 +1332,9 @@
 								</button>
 							{/if}
 						</div>
-						{#if form.results.transactions.length > 0}
+						{#if results.transactions.length > 0}
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.transactions as txn}
+								{#each results.transactions as txn}
 									<li class="flex items-center gap-1">
 										{#if txn.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1346,17 +1357,17 @@
 					</div>
 
 					<!-- Users -->
-					{#if form.results.users && form.results.users.length > 0}
+					{#if results.users && results.users.length > 0}
 						<div class="p-3 rounded-lg bg-surface-800/50">
 							<div class="flex items-center justify-between mb-2">
 								<div class="flex items-center gap-2">
 									<Users class="size-4 text-secondary-500" />
-									<span class="font-medium">Users: {form.results.users.length}</span>
-									{#if form.results.users.filter(u => !u.existed).length > 0}
-										<span class="text-xs text-success-400">{form.results.users.filter(u => !u.existed).length} new</span>
+									<span class="font-medium">Users: {results.users.length}</span>
+									{#if results.users.filter(u => !u.existed).length > 0}
+										<span class="text-xs text-success-400">{results.users.filter(u => !u.existed).length} new</span>
 									{/if}
-									{#if form.results.users.filter(u => u.existed).length > 0}
-										<span class="text-xs text-warning-400">{form.results.users.filter(u => u.existed).length} existing</span>
+									{#if results.users.filter(u => u.existed).length > 0}
+										<span class="text-xs text-warning-400">{results.users.filter(u => u.existed).length} existing</span>
 									{/if}
 								</div>
 								<button
@@ -1373,7 +1384,7 @@
 								</button>
 							</div>
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.users as usr}
+								{#each results.users as usr}
 									<li class="flex items-center gap-1">
 										{#if usr.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1390,17 +1401,17 @@
 					{/if}
 
 					<!-- User-Customer Links -->
-					{#if form.results.userCustomerLinks && form.results.userCustomerLinks.length > 0}
+					{#if results.userCustomerLinks && results.userCustomerLinks.length > 0}
 						<div class="p-3 rounded-lg bg-surface-800/50">
 							<div class="flex items-center justify-between mb-2">
 								<div class="flex items-center gap-2">
 									<UserCheck class="size-4 text-secondary-500" />
-									<span class="font-medium">User-Customer Links: {form.results.userCustomerLinks.length}</span>
-									{#if form.results.userCustomerLinks.filter(l => !l.existed).length > 0}
-										<span class="text-xs text-success-400">{form.results.userCustomerLinks.filter(l => !l.existed).length} new</span>
+									<span class="font-medium">User-Customer Links: {results.userCustomerLinks.length}</span>
+									{#if results.userCustomerLinks.filter(l => !l.existed).length > 0}
+										<span class="text-xs text-success-400">{results.userCustomerLinks.filter(l => !l.existed).length} new</span>
 									{/if}
-									{#if form.results.userCustomerLinks.filter(l => l.existed).length > 0}
-										<span class="text-xs text-warning-400">{form.results.userCustomerLinks.filter(l => l.existed).length} existing</span>
+									{#if results.userCustomerLinks.filter(l => l.existed).length > 0}
+										<span class="text-xs text-warning-400">{results.userCustomerLinks.filter(l => l.existed).length} existing</span>
 									{/if}
 								</div>
 								<button
@@ -1417,7 +1428,7 @@
 								</button>
 							</div>
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.userCustomerLinks as link}
+								{#each results.userCustomerLinks as link}
 									<li class="flex items-center gap-1">
 										{#if link.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1434,17 +1445,17 @@
 					{/if}
 
 					<!-- Customer Links -->
-					{#if form.results.customerLinks && form.results.customerLinks.length > 0}
+					{#if results.customerLinks && results.customerLinks.length > 0}
 						<div class="p-3 rounded-lg bg-surface-800/50">
 							<div class="flex items-center justify-between mb-2">
 								<div class="flex items-center gap-2">
 									<Link class="size-4 text-secondary-500" />
-									<span class="font-medium">Customer Links: {form.results.customerLinks.length}</span>
-									{#if form.results.customerLinks.filter(l => !l.existed).length > 0}
-										<span class="text-xs text-success-400">{form.results.customerLinks.filter(l => !l.existed).length} new</span>
+									<span class="font-medium">Customer Links: {results.customerLinks.length}</span>
+									{#if results.customerLinks.filter(l => !l.existed).length > 0}
+										<span class="text-xs text-success-400">{results.customerLinks.filter(l => !l.existed).length} new</span>
 									{/if}
-									{#if form.results.customerLinks.filter(l => l.existed).length > 0}
-										<span class="text-xs text-warning-400">{form.results.customerLinks.filter(l => l.existed).length} existing</span>
+									{#if results.customerLinks.filter(l => l.existed).length > 0}
+										<span class="text-xs text-warning-400">{results.customerLinks.filter(l => l.existed).length} existing</span>
 									{/if}
 								</div>
 								<button
@@ -1461,7 +1472,7 @@
 								</button>
 							</div>
 							<ul class="text-sm text-surface-400 ml-6 space-y-1 max-h-24 overflow-y-auto">
-								{#each form.results.customerLinks as link}
+								{#each results.customerLinks as link}
 									<li class="flex items-center gap-1">
 										{#if link.existed}
 											<span title="Already existed"><RotateCcw class="size-3 text-warning-400" /></span>
@@ -1479,13 +1490,13 @@
 					{/if}
 
 					<!-- Errors -->
-					{#if form.results.errors && form.results.errors.length > 0}
+					{#if results.errors && results.errors.length > 0}
 						<div class="p-3 rounded-lg bg-error-900/30 border border-error-700">
 							<div class="flex items-center justify-between mb-2">
 								<div class="flex items-center gap-2">
 									<XCircle class="size-4 text-error-500" />
 									<span class="font-medium text-error-400"
-										>Errors: {form.results.errors.length}</span
+										>Errors: {results.errors.length}</span
 									>
 								</div>
 								<button
@@ -1502,11 +1513,11 @@
 								</button>
 							</div>
 							<ul class="text-sm text-error-300 ml-6 space-y-1 max-h-32 overflow-y-auto">
-								{#each form.results.errors.slice(0, 5) as error}
+								{#each results.errors.slice(0, 5) as error}
 									<li class="truncate">{error}</li>
 								{/each}
-								{#if form.results.errors.length > 5}
-									<li class="text-error-400">...and {form.results.errors.length - 5} more</li>
+								{#if results.errors.length > 5}
+									<li class="text-error-400">...and {results.errors.length - 5} more</li>
 								{/if}
 							</ul>
 						</div>

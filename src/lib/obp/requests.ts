@@ -6,7 +6,7 @@ import { OBPErrorBase, OBPRequestError, type OBPRequestDetails, type OBPResponse
 class OBPRequests {
 	base_url: string;
 
-	constructor(base_url: string) {
+	constructor(base_url: string | undefined) {
 		logger.info('Initializing with base URL:', base_url);
 
 		if (!base_url) {

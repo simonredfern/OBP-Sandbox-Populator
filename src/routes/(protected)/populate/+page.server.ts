@@ -234,6 +234,47 @@ function getUsernamePrefix(username: string): string {
 	return removeVowels(cleaned).slice(0, 4);
 }
 
+/** What the populate action created or found, by kind. */
+export interface PopulateResults {
+	banks: Array<{ bank_id: string; bank_code: string; full_name: string; existed: boolean }>;
+	accounts: Array<{ account_id: string; bank_id: string; label: string; currency: string; existed: boolean }>;
+	counterparties: Array<{ counterparty_id: string; name: string; bank_id: string; account_id: string; existed: boolean }>;
+	customers: Array<{ customer_id: string; legal_name: string; customer_type: string; bank_id: string; existed: boolean }>;
+	fxRates: Array<{ bank_id: string; from_currency: string; to_currency: string; rate: number; existed: boolean }>;
+	transactions: Array<{ transaction_id: string; bank_id: string; from_account_id: string; to_account_id: string; amount: string; existed: boolean }>;
+	users: Array<{ user_id: string; username: string; email: string; existed: boolean }>;
+	userCustomerLinks: Array<{ username: string; legal_name: string; bank_id: string; existed: boolean }>;
+	customerLinks: Array<{ customer_name: string; other_customer_name: string; relationship_to: string; bank_id: string; existed: boolean }>;
+	errors: string[];
+}
+
+/**
+ * The transaction requests the two transaction request actions created: to a counterparty, or to
+ * another account. Each request names whichever it was sent to.
+ */
+export interface TransactionRequestResults {
+	transactionRequests: Array<{
+		id: string;
+		type: string;
+		status: string;
+		amount: string;
+		counterparty?: string;
+		toAccount?: string;
+	}>;
+	errors: string[];
+}
+
+/** What the investigation case action created or found, by kind. */
+export interface InvestigationCaseResults {
+	banks: Array<{ bank_id: string; bank_code: string; full_name: string; existed: boolean }>;
+	accounts: Array<{ account_id: string; bank_id: string; label: string; currency: string; existed: boolean }>;
+	customers: Array<{ customer_id: string; legal_name: string; customer_type: string; bank_id: string; existed: boolean }>;
+	customerAccountLinks: Array<{ legal_name: string; account_label: string; existed: boolean }>;
+	customerLinks: Array<{ customer_name: string; other_customer_name: string; relationship_to: string; bank_id: string; existed: boolean }>;
+	transactions: Array<{ transaction_id: string; bank_id: string; from_account_id: string; to_account_id: string; amount: string; existed: boolean; description: string }>;
+	errors: string[];
+}
+
 export const actions: Actions = {
 	populate: async ({ request, locals }) => {
 		const session = locals.session;
@@ -319,18 +360,7 @@ export const actions: Actions = {
 		const createUserCustomerLinks = formData.get('createUserCustomerLinks') === 'on';
 		const createCustomerLinks = formData.get('createCustomerLinks') === 'on';
 
-		const results: {
-			banks: Array<{ bank_id: string; bank_code: string; full_name: string; existed: boolean }>;
-			accounts: Array<{ account_id: string; bank_id: string; label: string; currency: string; existed: boolean }>;
-			counterparties: Array<{ counterparty_id: string; name: string; bank_id: string; account_id: string; existed: boolean }>;
-			customers: Array<{ customer_id: string; legal_name: string; customer_type: string; bank_id: string; existed: boolean }>;
-			fxRates: Array<{ bank_id: string; from_currency: string; to_currency: string; rate: number; existed: boolean }>;
-			transactions: Array<{ transaction_id: string; bank_id: string; from_account_id: string; to_account_id: string; amount: string; existed: boolean }>;
-			users: Array<{ user_id: string; username: string; email: string; existed: boolean }>;
-			userCustomerLinks: Array<{ username: string; legal_name: string; bank_id: string; existed: boolean }>;
-			customerLinks: Array<{ customer_name: string; other_customer_name: string; relationship_to: string; bank_id: string; existed: boolean }>;
-			errors: string[];
-		} = {
+		const results: PopulateResults = {
 			banks: [],
 			accounts: [],
 			counterparties: [],
@@ -1020,7 +1050,7 @@ export const actions: Actions = {
 
 		// Counterparties
 		const counterparties = withCounterparties
-			? getBusinesses(countryCode, 10).map(b => ({ name: b.name, industry: b.industry }))
+			? getBusinesses(countryCode, 10).map(b => ({ name: b.name, industry: b.category }))
 			: [];
 
 		// Customers
@@ -1130,10 +1160,7 @@ export const actions: Actions = {
 		const client = new OBPClient(env.PUBLIC_OBP_BASE_URL, 'v6.0.0', accessToken);
 		const bankIdPrefix = getUsernamePrefix(user.username);
 
-		const results: {
-			transactionRequests: Array<{ id: string; type: string; status: string; amount: string; counterparty: string }>;
-			errors: string[];
-		} = {
+		const results: TransactionRequestResults = {
 			transactionRequests: [],
 			errors: []
 		};
@@ -1227,10 +1254,7 @@ export const actions: Actions = {
 		const client = new OBPClient(env.PUBLIC_OBP_BASE_URL, 'v6.0.0', accessToken);
 		const bankIdPrefix = getUsernamePrefix(user.username);
 
-		const results: {
-			transactionRequests: Array<{ id: string; type: string; status: string; amount: string; toAccount: string }>;
-			errors: string[];
-		} = {
+		const results: TransactionRequestResults = {
 			transactionRequests: [],
 			errors: []
 		};
@@ -1335,15 +1359,7 @@ export const actions: Actions = {
 		}
 		const effectiveUser = { ...user, user_id: currentUser.user_id };
 
-		const results: {
-			banks: Array<{ bank_id: string; bank_code: string; full_name: string; existed: boolean }>;
-			accounts: Array<{ account_id: string; bank_id: string; label: string; currency: string; existed: boolean }>;
-			customers: Array<{ customer_id: string; legal_name: string; customer_type: string; bank_id: string; existed: boolean }>;
-			customerAccountLinks: Array<{ legal_name: string; account_label: string; existed: boolean }>;
-			customerLinks: Array<{ customer_name: string; other_customer_name: string; relationship_to: string; bank_id: string; existed: boolean }>;
-			transactions: Array<{ transaction_id: string; bank_id: string; from_account_id: string; to_account_id: string; amount: string; existed: boolean; description: string }>;
-			errors: string[];
-		} = {
+		const results: InvestigationCaseResults = {
 			banks: [],
 			accounts: [],
 			customers: [],

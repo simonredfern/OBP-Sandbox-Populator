@@ -39,13 +39,19 @@ import type {
 
 const logger = createLogger('OBPClient');
 
+/** OBP-API's address, or a clear error when PUBLIC_OBP_BASE_URL is not set. */
+export function requireObpBaseUrl(baseUrl: string | undefined): string {
+	if (!baseUrl) throw new Error('PUBLIC_OBP_BASE_URL is not set');
+	return baseUrl;
+}
+
 export class OBPClient {
 	private baseUrl: string;
 	private apiVersion: string;
 	private accessToken: string;
 
-	constructor(baseUrl: string, apiVersion: string, accessToken: string) {
-		this.baseUrl = baseUrl;
+	constructor(baseUrl: string | undefined, apiVersion: string, accessToken: string) {
+		this.baseUrl = requireObpBaseUrl(baseUrl);
 		this.apiVersion = apiVersion;
 		this.accessToken = accessToken;
 	}
@@ -72,8 +78,8 @@ export class OBPClient {
 	}
 
 	// App Directory (no auth required)
-	static async getAppDirectory(baseUrl: string, apiVersion: string): Promise<AppDirectoryEntry[]> {
-		const response = await fetch(`${baseUrl}/obp/${apiVersion}/app-directory`);
+	static async getAppDirectory(baseUrl: string | undefined, apiVersion: string): Promise<AppDirectoryEntry[]> {
+		const response = await fetch(`${requireObpBaseUrl(baseUrl)}/obp/${apiVersion}/app-directory`);
 		if (!response.ok) {
 			logger.error('Failed to fetch app directory');
 			return [];
@@ -269,7 +275,8 @@ export class OBPClient {
 		}
 	}
 
-	async createFxRate(bankId: string, payload: CreateFxRatePayload): Promise<FxRate> {
+	/** The bank comes from bankId, so the payload does not repeat it. */
+	async createFxRate(bankId: string, payload: Omit<CreateFxRatePayload, 'bank_id'>): Promise<FxRate> {
 		const body: Record<string, any> = {
 			bank_id: bankId,
 			from_currency_code: payload.from_currency_code,
